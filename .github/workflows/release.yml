@@ -36,4 +36,15 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/*.zip, dist/*.sha256) --title "GuidePeek $env:GITHUB_REF_NAME" --notes-file docs/release-notes.md
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = (Get-ChildItem dist/*.zip, dist/*.sha256).FullName
+          # 在網頁上發布時，Release 已經存在，只要補上檔案和說明
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            gh release edit $tag --notes-file docs/release-notes.md
+          } else {
+            gh release create $tag $files --title "GuidePeek $tag" --notes-file docs/release-notes.md
+          }

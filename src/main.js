@@ -194,7 +194,7 @@ function act(id) {
     case 'togglePassThrough':
       st.passThrough = !st.passThrough;
       win.setIgnoreMouseEvents(st.passThrough);
-      if (st.passThrough) win.blur();
+      if (st.passThrough && st.focused) win.blur(); // 沒有焦點時呼叫，會讓 Windows 切走遊戲
       layout();
       notify(st.passThrough ? '滑鼠穿透：開' : '滑鼠穿透：關'); break;
     case 'toggleHotkeys':

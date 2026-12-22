@@ -24,7 +24,7 @@ app.whenReady().then(async () => {
   await press(0x62); ok('一般路徑：Num2 只執行一次', op() === 0.9, `${op()} ${m.st.lastKey}`);
   globalShortcut.unregisterAll();
   await press(0x62); ok('備援路徑：Num2', op() === 0.8, `${op()} ${m.st.lastKey}`);
-  await press(0x63); ok('滑鼠穿透開', m.st.passThrough); await press(0x63); ok('滑鼠穿透關', !m.st.passThrough);
-  await press(0x60); ok('Num0 隱藏', !m.win.isVisible()); await press(0x60); ok('Num0 恢復且不搶焦點', m.win.isVisible() && game.isFocused());
+  await press(0x63); ok('滑鼠穿透開', m.st.passThrough); ok('穿透後焦點還在', game.isFocused()); await press(0x63); ok('滑鼠穿透關', !m.st.passThrough);
+  await press(0x60); ok('Num0 隱藏', !m.win.isVisible()); ok('隱藏後焦點還在', game.isFocused()); await press(0x60); ok('Num0 恢復', m.win.isVisible()); ok('恢復後焦點還在', game.isFocused());
   console.log('FAILS', fails); app.exit(fails);
 }).catch(e => { console.error(e); app.exit(99); });

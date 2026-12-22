@@ -1,0 +1,10 @@
+:root { color-scheme: dark; --bg:#15171c; --panel:#1f232b; --line:#323844; --text:#eceef2; --dim:#a3abb9; --accent:#e9b872; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 "Microsoft JhengHei UI", "Noto Sans CJK TC", sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: transparent; border-radius: 6px; cursor: pointer; }
+button:hover { background: #2b303b; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+[hidden] { display: none !important; }
+.ghost { border: 1px solid var(--line); padding: 5px 12px; }

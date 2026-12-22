@@ -1,0 +1,28 @@
+{
+  "name": "guide-peek",
+  "productName": "GuidePeek",
+  "version": "0.1.2",
+  "description": "遊戲攻略小視窗：YouTube / B 站，全域快捷鍵",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "e2e": "electron test/e2e.js",
+    "pack": "electron-packager . GuidePeek --platform=win32 --arch=x64 --out=dist --overwrite --icon=build/icon.ico --ignore=\"^/dist\" --ignore=\"^/test\" --ignore=\"^/build\" --ignore=\"koffi-linux\" --asar.unpack=\"**/*.{node,dll}\" --ignore=\"^/docs\" --ignore=\"^/.github\"",
+    "test:win": "electron test/win-smoke.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  },
+  "license": "GPL-3.0-only",
+  "author": "YangMak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YangMak/GuidePeek.git"
+  }
+}

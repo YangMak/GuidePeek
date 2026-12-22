@@ -1,0 +1,39 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:win
+      - run: npm run pack
+      - name: 壓縮
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Rename-Item dist/GuidePeek-win32-x64 GuidePeek
+          Get-ChildItem dist/GuidePeek/locales -Exclude en-US.pak, zh-TW.pak, zh-CN.pak | Remove-Item
+          Copy-Item README.md dist/GuidePeek
+          Copy-Item LICENSE dist/GuidePeek/LICENSE-GuidePeek.txt
+          $zip = "GuidePeek-$v-Windows.zip"
+          Compress-Archive dist/GuidePeek "dist/$zip"
+          "$((Get-FileHash "dist/$zip" -Algorithm SHA256).Hash.ToLower())  $zip" | Set-Content "dist/$zip.sha256"
+          Get-Content "dist/$zip.sha256"
+      - name: 發布
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/*.zip, dist/*.sha256) --title "GuidePeek $env:GITHUB_REF_NAME" --notes-file docs/release-notes.md

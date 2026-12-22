@@ -1,0 +1,30 @@
+// 只在 Windows 執行：另一個視窗在前景時，送出真的按鍵，確認兩條按鍵路徑都有效。
+const { app, BrowserWindow, globalShortcut } = require('electron');
+const fs = require('fs'), os = require('os'), path = require('path');
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'pip-')));
+const koffi = require('koffi');
+const send = koffi.load('user32.dll').func('__stdcall', 'keybd_event', 'void', ['uint8', 'uint8', 'uint32', 'uintptr']);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const press = async vk => { send(vk, 0, 0, 0); await wait(80); send(vk, 0, 2, 0); await wait(700); };
+let fails = 0;
+const ok = (n, c, x = '') => { console.log(c ? 'PASS' : 'FAIL', n, x); if (!c) fails++; };
+setTimeout(() => { console.log('FAIL 逾時'); app.exit(98); }, 60000);
+app.whenReady().then(async () => {
+  const m = require('../src/main.js');
+  await wait(5000);
+  const native = require('../src/native');
+  console.log('管理員身分', native.isAdmin());
+  ok('Windows API 可用', native.available());
+  ok('視窗出現且置頂', m.win.isVisible() && m.win.isAlwaysOnTop());
+  const game = new BrowserWindow({ width: 600, height: 400 });
+  await game.loadURL('data:text/html,game'); game.focus(); await wait(800);
+  ok('另一個視窗在前景', game.isFocused());
+  ok('快捷鍵都有註冊', m.st.failed.length === 0, m.st.failed.join());
+  const op = () => m.store.data.opacity;
+  await press(0x62); ok('一般路徑：Num2 只執行一次', op() === 0.9, `${op()} ${m.st.lastKey}`);
+  globalShortcut.unregisterAll();
+  await press(0x62); ok('備援路徑：Num2', op() === 0.8, `${op()} ${m.st.lastKey}`);
+  await press(0x63); ok('滑鼠穿透開', m.st.passThrough); await press(0x63); ok('滑鼠穿透關', !m.st.passThrough);
+  await press(0x60); ok('Num0 隱藏', !m.win.isVisible()); await press(0x60); ok('Num0 恢復且不搶焦點', m.win.isVisible() && game.isFocused());
+  console.log('FAILS', fails); app.exit(fails);
+}).catch(e => { console.error(e); app.exit(99); });

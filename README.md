@@ -4,7 +4,21 @@
 
 **[下載最新版](https://github.com/YangMak/GuidePeek/releases/latest)**（64 位元 Windows 10／11）
 
-![首頁](docs/home.png)
+## 畫面
+
+**首頁**：貼網址、搜尋，或從最近看過的影片繼續
+
+![GuidePeek 首頁，有 YouTube 與 B 站按鈕和最近看過的影片](docs/home.png)
+
+**看地圖攻略**：小視窗固定在遊戲左下角，對照寶箱路線
+
+![在原神中，左下角的小視窗播放 B 站的地圖寶箱攻略](docs/in-game-map.jpg)
+
+**看打王攻略**：一邊看影片，一邊操作角色
+
+![在原神中，左下角的小視窗播放首領戰攻略影片](docs/in-game-boss.jpg)
+
+<sub>截圖中的遊戲畫面與影片，權利屬於各自的權利人與影片作者，僅用來展示小視窗的使用情境。</sub>
 
 ## 功能
 

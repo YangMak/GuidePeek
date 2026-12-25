@@ -1,34 +1,89 @@
 # GuidePeek 開發說明
 
-原名 GuidePiP，`migrate()` 會帶入舊設定，所以程式裡保留了舊名稱的路徑。
+玩遊戲（主要是原神，Windows、無邊框視窗）時，用置頂小視窗看 YouTube／B 站攻略影片，焦點留在遊戲，靠全域快捷鍵控制。
+功能與按鍵說明在 `README.md`，這裡只寫開發需要知道的事。
 
-目標：玩原神（Windows、無邊框視窗）時，用置頂小視窗看 YouTube／B 站攻略，靠全域快捷鍵控制。
+使用者以繁體中文溝通；介面、README、提交訊息和更新說明也用繁體中文。YouTube 的 T 要大寫。
 
-- `src/main.js`：視窗、全域快捷鍵、系統匣、IPC、狀態
-- `src/site-preload.js`：在影片網站內執行；影片控制、只看影片模式、A-B 循環、進度
-- `src/address.js`：網址解析與允許的網站；`src/keys.js`：按鍵定義與檢查；`src/store.js`：設定檔；`src/fit.js`：貼合影片比例的計算
-- `src/native.js`：管理員身分檢查與切換、讀取按鍵狀態；`src/keywatch.js`：備援按鍵偵測的獨立程序
-- `src/ui.*`：工具列與首頁；`src/settings.*`：設定視窗
+## 架構
 
-`npm run test:win` 在 Windows 上實測快捷鍵（會送出真的按鍵，CI 用）。推送 `v*` 標籤後，`.github/workflows/release.yml` 會測試、打包並建立 Release。
+Electron + JavaScript，沒有前端框架。Koffi 只用來呼叫 Windows API。
 
-指令：`npm i`、`npm start`、`npm test`、`npm run pack`。
-`npm run e2e` 只能在 Linux 跑（xvfb、openbox、xdotool、ImageMagick，以及 `/tmp/v.webm` 測試影片），用的是假網頁。
+| 檔案 | 用途 |
+|---|---|
+| `src/main.js` | 視窗、全域快捷鍵、系統匣、IPC、狀態 |
+| `src/site-preload.js` | 在影片網站內執行：影片控制、只看影片、A-B 循環、進度。網站改版時最可能要改這裡 |
+| `src/address.js` | 網址解析與允許的網站 |
+| `src/keys.js` | 按鍵定義、檢查、虛擬鍵碼 |
+| `src/fit.js` | 貼合影片比例的計算（純函式） |
+| `src/store.js` | 設定檔；`migrate()` 帶入舊名 GuidePiP 的設定，所以保留了舊路徑 |
+| `src/native.js` | 管理員身分檢查與切換、讀取按鍵狀態 |
+| `src/keywatch.js` | 備援按鍵偵測，跑在獨立程序 |
+| `src/ui.*`、`src/settings.*` | 工具列與首頁、設定視窗 |
+
+資料存在 `%APPDATA%\GuidePeek`：`guide-peek.json` 是設定與觀看紀錄，`Partitions` 是網站登入與快取。
+
+## 指令
+
+- `npm install`、`npm start`
+- `npm test`：單元測試，任何系統都能跑
+- `npm run test:win`：只能在 Windows 跑，會**送出真的按鍵**，執行時不要操作電腦，並先關掉已開啟的 GuidePeek
+- `npm run pack`：打包到 `dist/`
+- `npm run e2e`：只能在 Linux 跑，使用假的影片網頁。需要 xvfb、openbox、xdotool、ImageMagick，以及測試影片：
+  `ffmpeg -f lavfi -i testsrc2=s=640x360:r=15:d=90 -f lavfi -i sine=d=90 -c:v libvpx -b:v 300k -c:a libvorbis -shortest /tmp/v.webm`
+
+## 發布
+
+1. 改 `package.json` 的版本（`npm install` 會同步 lock 檔），並改寫 `docs/release-notes.md`，只寫這一版的變更。
+2. 推送 `main`，等 GitHub Actions 的 Windows 測試通過。
+3. 推送 `v版本` 標籤，或在 GitHub 網頁建立同名 Release。`release.yml` 會測試、打包，並附上 zip、SHA-256 和更新說明。
+
+- 只改文件時，提交訊息可加 `[skip ci]`。但**標籤指向的提交不能有 `[skip ci]`**，否則不會打包。
+- 使用者有時會直接在 GitHub 網頁改 README，動手前先 `git pull`，不要覆蓋。
+- 介面或按鍵有變時，README 和 `docs/` 的圖要一起更新。
 
 ## 原則
-- 不注入遊戲、不讀遊戲記憶體、不模擬按鍵。
+
+安全與界線：
+- 不注入遊戲、不讀遊戲記憶體、不對遊戲模擬按鍵。
 - 不擋、不跳過廣告；廣告播放時停用前進、倍速、循環。
 - 不偽裝瀏覽器來繞過 Google 登入限制。
-- 不可在 globalShortcut 回呼裡同步解除註冊（會卡死），用 setImmediate。
-- 按鍵有兩條路徑：globalShortcut 與 keywatch 備援，`trigger()` 負責去除重複。
-- 管理員模式下不可開啟外部瀏覽器連結（瀏覽器會繼承權限）。
-- 恢復視窗用 showInactive，不能搶走遊戲焦點。
+- 影片頁面維持 sandbox 與 contextIsolation，主畫面只能前往 `address.js` 允許的網站。
+- 管理員模式下不可開啟外部瀏覽器連結，瀏覽器會繼承權限。
 
-## 尚未驗證
-- 0.1.1 的管理員重新啟動與 keywatch 備援（Wine 跑不動 Electron 45 的視窗，只驗證過函式庫能載入）。
-- 使用者回報：0.1.0 曾在原神前景時快捷鍵無效，重新開啟後恢復。原因未確認；可能是打字後快捷鍵沒恢復（0.1.1 已改用自己的 focused 旗標），也可能是權限等級不同。
-- Windows 實機：遊戲以管理員身分執行時的快捷鍵、透明度、滑鼠穿透、邊緣調整大小。
-- 真實 YouTube／B 站頁面的「只看影片」版面（選擇器在 `site-preload.js`）。
+不要搶走遊戲焦點：
+- 恢復視窗用 `showInactive()`。
+- 小視窗沒有焦點時不可呼叫 `win.blur()`，Windows 會把遊戲切走（0.1.2 修過）。
+
+快捷鍵：
+- 不可在 `globalShortcut` 回呼裡同步解除註冊，會卡死，要用 `setImmediate`。
+- 有兩條路徑：`globalShortcut` 與 keywatch 備援，由 `trigger()` 去除重複。
+- 在網址列或網頁打字時會先放開快捷鍵，離開後恢復。焦點用自己的 `st.focused` 判斷，不用 `win.isFocused()`。
+
+## 已決定的事
+
+除非使用者重新提起，不用再建議：
+- 授權維持 GPL-3.0-only，暫不改成禁止商用的授權。沒有使用 GIFA 的程式碼。
+- 暫不用 Rust（Tauri）重寫：主要好處是檔案變小，播放影片的消耗差不多。要做手把、滿版彈幕這類功能時再考慮。
+- 暫不做 Chrome 插件：無法用單鍵，也沒有透明度和滑鼠穿透。
+- 暫不購買數位簽章；有需要再申請 SignPath Foundation。
+
+## 驗證狀況
+
+已確認：
+- GitHub 的 Windows 主機：兩條按鍵路徑、滑鼠穿透、隱藏與恢復、貼合比例，過程中不搶焦點。
+- 使用者的截圖：在原神裡，YouTube 和 B 站影片都能正常填滿小視窗。
+
+還沒確認：
+- 0.1.3 的自動貼合：真實影片、用滑鼠拖曳邊緣、多螢幕與非 100% 的顯示縮放。
+- 切換成管理員身分的完整流程。
+- 登入 Google 帳號是否會被擋。
+- 0.1.0 曾在原神前景時快捷鍵無效，重開後恢復，原因未確認。0.1.2 已改善打字後的恢復判斷，尚未收到再次失靈的回報。再發生時，先看設定裡「最後收到的快捷鍵」。
 
 ## 之後可做
-時間點書籤、上一P／下一P、滑鼠側鍵。
+
+都還沒決定要做，先問過使用者：
+- 時間點書籤、上一P／下一P、滑鼠側鍵
+- 倍速幅度設定、一鍵回到 1 倍
+- 加入原神互動地圖等網站
+- 定期更新 Electron，取得 Chromium 的安全修正

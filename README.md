@@ -1,5 +1,7 @@
 # GuidePeek 瞄攻略
 
+繁體中文 | [English](README.en.md)
+
 玩遊戲時看 YouTube／B 站攻略影片的置頂小視窗。焦點留在遊戲，也能用快捷鍵暫停、前進和後退。
 
 **[下載最新版](https://github.com/YangMak/GuidePeek/releases/latest)**（64 位元 Windows 10／11）

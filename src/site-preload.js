@@ -94,7 +94,8 @@ function settle(v) { // 新影片真的載入後，才套用上次進度與倍�
   if (Date.now() - changedAt < 300) return;
   ready = true; firstKey = false;
   if (rate !== 1) v.playbackRate = rate;
-  if (saved > 10 && saved < v.duration - 15 && v.currentTime < 8) { v.currentTime = saved; toast(`從 ${fmt(saved)} 繼續`); }
+  // 網站可能已先跳到自己記的進度：落後我們的紀錄才跳，比較新就保留網站的
+  if (saved > 10 && saved < v.duration - 15 && v.currentTime < saved - 3) { v.currentTime = saved; toast(`從 ${fmt(saved)} 繼續`); }
 }
 function report(v, force) {
   if (!force && Date.now() - lastReport < 1000) return;

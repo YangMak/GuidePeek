@@ -17,6 +17,22 @@ test('網站限制', () => {
   for (const u of ['https://www.youtube.com/', 'https://passport.bilibili.com/login']) assert.ok(isAllowed(u));
   for (const u of ['http://www.youtube.com/', 'https://youtube.com.evil.test/', 'https://notyoutube.com/', 'file:///c:/x', 'javascript:1']) assert.ok(!isAllowed(u));
 });
+test('影片代號', () => {
+  // preload 在 sandbox 裡不能 require 其他檔案，所以直接從原始碼取出函式來測
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/site-preload.js'), 'utf8');
+  const key = url => new Function('location', src.match(/^function videoKey\(\) \{[\s\S]*?^\}/m)[0] + '\nreturn videoKey();')(new URL(url));
+  for (const lang of ['', '/zh-Hant', '/zh-Hans', '/en', '/zh-Hant-TW']) {
+    const b = 'https://www.bilibili.com' + lang;
+    assert.equal(key(b + '/video/BV1N64y1r74Q/?p=14'), 'bili:BV1N64y1r74Q:14');
+    assert.equal(key(b + '/video/BV1N64y1r74Q'), 'bili:BV1N64y1r74Q:1');
+    assert.equal(key(b + '/bangumi/play/ep123?t=1'), 'bili:ep123');
+    assert.equal(key(b + '/'), null);
+  }
+  assert.equal(key('https://www.bilibili.com/read/video/BV1N64y1r74Q'), null);
+  assert.equal(key('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'), 'yt:dQw4w9WgXcQ');
+  assert.equal(key('https://www.youtube.com/'), null);
+  assert.equal(key('https://www.youtube.com/zh-Hant/video/BV1N64y1r74Q'), null);
+});
 test('按鍵', () => {
   for (const k of Object.values(DEFAULTS)) assert.equal(check(k), null);
   for (const k of ['W', 'Shift+W', '1', 'Space', 'Ctrl+Ctrl+A', 'Foo']) assert.ok(check(k), k);

@@ -6,9 +6,11 @@ const KEEP = 'ytd-popup-container, ytd-consent-bump-v2-lightbox, .bili-mini-mask
 let key = null, ready = false, changedAt = 0, saved = 0, focusOn = true, rate = 1, loop = { a: null, b: null }, lastReport = 0;
 
 function videoKey() {
-  const p = location.pathname, q = new URLSearchParams(location.search);
-  if (/(^|\.)youtube\.com$/.test(location.hostname)) return p === '/watch' && q.get('v') ? 'yt:' + q.get('v') : null;
+  const q = new URLSearchParams(location.search);
+  if (/(^|\.)youtube\.com$/.test(location.hostname)) return location.pathname === '/watch' && q.get('v') ? 'yt:' + q.get('v') : null;
   if (/(^|\.)bilibili\.com$/.test(location.hostname)) {
+    // B 站會依語系轉到 /zh-Hant/video/… 這類網址；去掉語系，代號才會一致
+    const p = location.pathname.replace(/^\/[a-z]{2,3}(-[a-z0-9]{2,8})*(?=\/(video|bangumi)\/)/i, '');
     const v = p.match(/^\/video\/([\w]+)/);
     if (v) return `bili:${v[1]}:${q.get('p') || 1}`;
     const e = p.match(/^\/bangumi\/play\/(\w+)/);

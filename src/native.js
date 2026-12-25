@@ -35,12 +35,14 @@ class Poller {
 }
 
 // 以管理員身分開一個新的程式；使用者在 UAC 按「否」時回傳 false。
-function startElevated(exe) {
+// appPath：開發時 exe 是 electron.exe，要告訴它開哪個專案；打包版不需要。
+function startElevated(exe, appPath = '') {
+  const args = `${appPath ? `"${appPath}" ` : ''}--elevated-relaunch`; // 路徑可能有空格，要加引號
   return new Promise(resolve => {
     const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const p = spawn(ps, ['-NoProfile', '-NonInteractive', '-Command',
-      "try { Start-Process -FilePath $env:GUIDEPEEK_EXE -ArgumentList '--elevated-relaunch' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }"],
-    { env: { ...process.env, GUIDEPEEK_EXE: exe }, windowsHide: true, stdio: 'ignore' });
+      "try { Start-Process -FilePath $env:GUIDEPEEK_EXE -ArgumentList $env:GUIDEPEEK_ARGS -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }"],
+    { env: { ...process.env, GUIDEPEEK_EXE: exe, GUIDEPEEK_ARGS: args }, windowsHide: true, stdio: 'ignore' });
     p.on('error', () => resolve(false));
     p.on('exit', code => resolve(code === 0));
   });

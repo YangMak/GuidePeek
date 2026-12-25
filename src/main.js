@@ -261,11 +261,12 @@ function resetWindow() {
   if (st.passThrough) act('togglePassThrough');
   if (st.hidden) act('toggleVisible');
 }
+const devPath = () => app.isPackaged ? '' : app.getAppPath();
 async function relaunchAdmin() {
   if (native.isAdmin() !== false || st.relaunching) return;
   st.relaunching = true;
   const url = site.webContents.getURL();
-  if (await native.startElevated(process.execPath)) {
+  if (await native.startElevated(process.execPath, devPath())) {
     if (!st.home && isAllowed(url)) cfg().reopen = url; // 新的程式會等這個程式結束才讀設定
     app.quit();
   } else { st.relaunching = false; notify('沒有切換成管理員身分'); }
@@ -390,7 +391,7 @@ async function getLock() {
     c.seekSeconds = c.seekSeconds >= 1 && c.seekSeconds <= 60 ? c.seekSeconds : 5;
     c.autoFit = c.autoFit !== false;
     c.history = Array.isArray(c.history) ? c.history.filter(x => x && typeof x.key === 'string' && isAllowed(x.url)) : [];
-    if (c.alwaysAdmin && !RELAUNCH && native.isAdmin() === false && await native.startElevated(process.execPath)) return app.quit();
+    if (c.alwaysAdmin && !RELAUNCH && native.isAdmin() === false && await native.startElevated(process.execPath, devPath())) return app.quit();
     createWindow();
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
     tray.setToolTip('GuidePeek 瞄攻略');

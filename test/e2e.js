@@ -43,6 +43,8 @@ app.whenReady().then(async () => {
   let s = await v();
   ok('自動播放', !s.p && s.t > 0.5);
   ok('只看影片：填滿', s.x === 0 && s.y === 0 && s.w === s.iw && s.h === s.ih, JSON.stringify(s));
+  const tight = (q, r) => Math.abs(q.iw - q.ih * r) <= r + 1;
+  ok('自動貼合 16:9', tight(s, 16 / 9), `${s.iw}x${s.ih}`);
   ok('旁邊內容隱藏', await js(`getComputedStyle(side).visibility==='hidden'&&getComputedStyle(masthead).visibility==='hidden'&&getComputedStyle(document.querySelector('ytd-popup-container')).visibility==='visible'`));
   ok('快捷鍵全部註冊', m.st.failed.length === 0, m.st.failed.join());
   await key('KP_5'); ok('Num5 暫停', (await v()).p); shot('video');
@@ -53,13 +55,18 @@ app.whenReady().then(async () => {
   ok('遊戲仍在前景', game.isFocused());
   await key('KP_5'); await key('KP_1'); const a = (await v()).t; await wait(1200); await key('KP_1'); await wait(3500); s = await v();
   ok('A-B 循環', s.t < a + 2.2 && s.t >= a - .6, `${a.toFixed(1)} ${s.t.toFixed(1)}`); await key('KP_1'); await wait(2500); ok('取消循環', (await v()).t > a + 1.8);
-  await key('KP_3'); ok('Num3 穿透', m.st.passThrough); s = await v(); ok('穿透時填滿視窗', s.iw === m.win.getContentSize()[0], s.iw); shot('pass'); await key('KP_3'); ok('穿透關', !m.st.passThrough);
+  await key('KP_3'); ok('Num3 穿透', m.st.passThrough); s = await v(); ok('穿透時填滿視窗', s.iw === m.win.getContentSize()[0], s.iw); ok('穿透時也貼合', tight(s, 16 / 9), `${s.iw}x${s.ih}`); shot('pass'); await key('KP_3'); ok('穿透關', !m.st.passThrough);
   await key('KP_0'); ok('Num0 隱藏並暫停', !m.win.isVisible() && (await v()).p); await key('KP_5'); ok('隱藏時不會播出聲音', (await v()).p);
   await key('KP_0', 800); ok('恢復並續播', m.win.isVisible() && !(await v()).p); ok('恢復不搶焦點', game.isFocused());
   await key('ctrl+alt+k'); await key('KP_5'); ok('暫停快捷鍵後按鍵還給其他程式', !(await v()).p && await game.webContents.executeJavaScript('i.value') === '5', await game.webContents.executeJavaScript('i.value')); await key('ctrl+alt+k');
   await key('KP_5'); ok('恢復快捷鍵', (await v()).p); await key('KP_5');
   // 廣告
   await js(`movie_player.classList.add('ad-showing')`); await wait(150); t = (await v()).t; await key('KP_6'); ok('廣告時不快轉', (await v()).t - t < 2); await js(`movie_player.classList.remove('ad-showing')`);
+  // 手動改大小、直式影片、關閉功能
+  m.win.setSize(700, 600); await wait(300); m.fitWindow('width'); await wait(300); s = await v(); ok('改大小後重新貼合', tight(s, 16 / 9) && m.win.getSize()[0] === 700, `${s.iw}x${s.ih}`);
+  m.st.ratio = 9 / 16; m.fitWindow(); await wait(300); s = await v(); ok('直式影片', tight(s, 9 / 16), `${s.iw}x${s.ih}`);
+  await wait(1300); s = await v(); ok('換回橫式', tight(s, 16 / 9), `${s.iw}x${s.ih}`);
+  m.store.data.autoFit = false; m.win.setSize(600, 600); await wait(200); m.fitWindow(); await wait(200); ok('關閉後不調整', m.win.getSize()[1] === 600); m.store.data.autoFit = true; m.fitWindow('width');
   // 站內換片
   await js('next.click()'); await wait(1800); s = await v(); ok('換片從頭開始', s.t < 3, s.t);
   ok('兩部各自記錄', m.store.data.history.map(x => x.key).join() === 'yt:BBBBBBBBBBB,yt:AAAAAAAAAAA', JSON.stringify(m.store.data.history.map(x => [x.title, x.pos])));

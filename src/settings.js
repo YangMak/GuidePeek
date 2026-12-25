@@ -21,6 +21,7 @@ const show = a => a ? a.split('+').map(p => SIGN[p] || p.replace(/^num(\d)$/, 'N
 function render(s) {
   if (!s) return;
   state = s;
+  $('fit').checked = s.autoFit;
   $('always').checked = s.alwaysAdmin; $('adminrow').hidden = s.admin === null;
   $('last').textContent = `最後收到的快捷鍵：${s.lastKey || '還沒有'}　｜　管理員身分：${s.admin === null ? '不適用' : s.admin ? '是' : '否'}`;
   if (document.activeElement !== $('seek')) $('seek').value = s.seekSeconds;
@@ -54,6 +55,7 @@ addEventListener('keydown', e => {
   save({ ...state.keys, [rec]: a });
 }, true);
 $('seek').onchange = () => { pip.do('seekSeconds', $('seek').value); $('msg').textContent = '已儲存'; };
+$('fit').onchange = () => { pip.do('autoFit', $('fit').checked); $('msg').textContent = '已儲存'; };
 $('always').onchange = () => { pip.do('alwaysAdmin', $('always').checked); $('msg').textContent = '下次開啟時生效'; };
 $('reset').onclick = () => save(null);
 pip.onState(render);

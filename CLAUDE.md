@@ -6,7 +6,7 @@
 
 - `src/main.js`：視窗、全域快捷鍵、系統匣、IPC、狀態
 - `src/site-preload.js`：在影片網站內執行；影片控制、只看影片模式、A-B 循環、進度
-- `src/address.js`：網址解析與允許的網站；`src/keys.js`：按鍵定義與檢查；`src/store.js`：設定檔
+- `src/address.js`：網址解析與允許的網站；`src/keys.js`：按鍵定義與檢查；`src/store.js`：設定檔；`src/fit.js`：貼合影片比例的計算
 - `src/native.js`：管理員身分檢查與切換、讀取按鍵狀態；`src/keywatch.js`：備援按鍵偵測的獨立程序
 - `src/ui.*`：工具列與首頁；`src/settings.*`：設定視窗
 

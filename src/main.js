@@ -3,9 +3,10 @@ const path = require('path');
 const { isAllowed, resolveInput } = require('./address');
 const { ACTIONS, DEFAULTS, check, clean, toVk } = require('./keys');
 const native = require('./native');
+const { fitBounds } = require('./fit');
 const { Store, migrate } = require('./store');
 
-const BAR = 34, EDGE = 4, HISTORY_MAX = 100;
+const BAR = 34, EDGE = 4, HISTORY_MAX = 100, MIN = { w: 340, h: 220 };
 // 遊戲全螢幕在下層時，避免 Chromium 以為視窗被遮住而停止畫面
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -13,7 +14,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 let win, site, settingsWin, tray, store;
 const st = {
   home: true, focus: true, passThrough: false, hotkeysOn: true, typing: false, uiTyping: false, recording: false,
-  hidden: false, resumeOnShow: false, playing: false, key: null, failed: [], message: '', focused: false, relaunching: false, lastKey: '',
+  hidden: false, resumeOnShow: false, playing: false, key: null, failed: [], message: '', focused: false, relaunching: false, lastKey: '', ratio: null,
 };
 const cfg = () => store.data;
 
@@ -39,9 +40,20 @@ function layout() {
   site.setVisible(!st.home);
 }
 
+// 讓視窗貼合影片比例，消除黑邊。只在「只看影片」時調整。
+function fitWindow(by) {
+  if (!win || win.isDestroyed() || !cfg().autoFit || !st.ratio || !st.key || st.home || !st.focus) return;
+  const b = win.getBounds();
+  const bar = st.passThrough ? { w: 0, h: 0 } : { w: EDGE * 2, h: BAR + EDGE };
+  // 用整個螢幕而不是工作區：玩遊戲時，視窗常會蓋在工作列的位置
+  const n = fitBounds({ b, area: screen.getDisplayMatching(b).bounds, ratio: st.ratio, bar, min: MIN, by });
+  if (Math.abs(n.width - b.width) > 1 || Math.abs(n.height - b.height) > 1) win.setBounds(n);
+  layout();
+}
+
 function createWindow() {
   win = new BrowserWindow({
-    ...startBounds(), minWidth: 340, minHeight: 220, frame: false, show: false, title: 'GuidePeek',
+    ...startBounds(), minWidth: MIN.w, minHeight: MIN.h, frame: false, show: false, title: 'GuidePeek',
     backgroundColor: '#15171c', fullscreenable: false, maximizable: false, icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'ui-preload.js'), sandbox: true, contextIsolation: true, backgroundThrottling: false },
   });
@@ -91,6 +103,9 @@ function createWindow() {
   wc.on('render-process-gone', () => { st.home = true; st.key = null; layout(); notify('影片頁面當掉了，請重新開啟'); });
 
   win.on('resize', layout);
+  let edge = '';
+  win.on('will-resize', (_e, _b, d) => { edge = d.edge; });
+  win.on('resized', () => fitWindow(edge === 'top' || edge === 'bottom' ? 'height' : 'width')); // 使用者拖完邊緣才調整
   for (const ev of ['resized', 'moved', 'resize', 'move']) win.on(ev, () => { cfg().bounds = win.getBounds(); store.save(); });
   win.on('blur', () => { st.focused = false; win.setAlwaysOnTop(true, 'screen-saver'); applyHotkeys(); });
   win.on('focus', () => { st.focused = true; applyHotkeys(); });
@@ -195,7 +210,7 @@ function act(id) {
       st.passThrough = !st.passThrough;
       win.setIgnoreMouseEvents(st.passThrough);
       if (st.passThrough && st.focused) win.blur(); // 沒有焦點時呼叫，會讓 Windows 切走遊戲
-      layout();
+      layout(); fitWindow('width');
       notify(st.passThrough ? '滑鼠穿透：開' : '滑鼠穿透：關'); break;
     case 'toggleHotkeys':
       st.hotkeysOn = !st.hotkeysOn; applyHotkeys();
@@ -211,7 +226,7 @@ function snapshot() {
     home: st.home, focus: st.focus, inVideo: !!st.key, passThrough: st.passThrough, hotkeysOn: st.hotkeysOn, message: st.message,
     url: st.home ? '' : url, history: cfg().history, keys: cfg().keys, seekSeconds: cfg().seekSeconds,
     actions: ACTIONS.map(([id, label]) => ({ id, label })), failed: st.failed,
-    admin: native.isAdmin(), alwaysAdmin: !!cfg().alwaysAdmin, lastKey: st.lastKey,
+    admin: native.isAdmin(), alwaysAdmin: !!cfg().alwaysAdmin, autoFit: cfg().autoFit, lastKey: st.lastKey,
   };
 }
 let pushTimer;
@@ -242,7 +257,7 @@ function buildTray() {
 }
 function resetWindow() {
   cfg().bounds = null; cfg().opacity = 1;
-  win.setOpacity(1); win.setBounds(startBounds());
+  win.setOpacity(1); win.setBounds(startBounds()); fitWindow();
   if (st.passThrough) act('togglePassThrough');
   if (st.hidden) act('toggleVisible');
 }
@@ -293,10 +308,10 @@ ipcMain.on('ui:do', (e, cmd, arg) => {
     case 'home': send('pause'); st.home = true; st.message = ''; layout(); pushState(); break;
     case 'back': {
       const h = site.webContents.navigationHistory;
-      if (st.home) { if (site.webContents.getURL()) { st.home = false; layout(); pushState(); } } else if (h.canGoBack()) h.goBack();
+      if (st.home) { if (site.webContents.getURL()) { st.home = false; layout(); fitWindow(); pushState(); } } else if (h.canGoBack()) h.goBack();
       break;
     }
-    case 'focus': st.focus = !st.focus; send('focus', st.focus); pushState(); break;
+    case 'focus': st.focus = !st.focus; send('focus', st.focus); fitWindow(); pushState(); break;
     case 'forget': cfg().history = cfg().history.filter(x => x.key !== arg); store.save(); pushState(); break;
     case 'settings': openSettings(); break;
     case 'act': if (arg in DEFAULTS) act(arg); break;
@@ -308,6 +323,7 @@ ipcMain.on('ui:do', (e, cmd, arg) => {
     }
     case 'admin': relaunchAdmin(); break;
     case 'alwaysAdmin': cfg().alwaysAdmin = !!arg; store.save(); pushState(); break;
+    case 'autoFit': cfg().autoFit = !!arg; store.save(); fitWindow(); pushState(); break;
     case 'quit': app.quit(); break;
   }
 });
@@ -329,6 +345,7 @@ ipcMain.handle('ui:keys', (e, keys) => {
 ipcMain.handle('player:open', (e, key) => {
   if (!fromSite(e)) return null;
   st.key = typeof key === 'string' ? key.slice(0, 80) : null;
+  st.ratio = null; // 等新影片回報自己的比例
   pushState();
   const old = cfg().history.find(x => x.key === st.key);
   return { pos: old ? old.pos : 0, focus: st.focus };
@@ -337,6 +354,8 @@ ipcMain.on('player:state', (e, s) => {
   if (!fromSite(e) || !s) return;
   st.playing = !!s.playing;
   if (typeof s.key !== 'string' || s.key !== st.key || !(s.dur > 0) || !(s.pos >= 0) || !isAllowed(s.url)) return;
+  const ratio = s.vw / s.vh;
+  if (ratio > 0.3 && ratio < 4 && !(st.ratio && Math.abs(ratio / st.ratio - 1) < 0.01)) { st.ratio = ratio; fitWindow(); }
   const list = cfg().history;
   const i = list.findIndex(x => x.key === s.key);
   const item = { key: s.key, url: s.url, title: String(s.title || s.key).slice(0, 200), pos: Math.floor(s.pos), dur: Math.floor(s.dur) };
@@ -364,11 +383,12 @@ async function getLock() {
     const file = path.join(app.getPath('userData'), 'guide-peek.json');
     migrate(path.join(app.getPath('appData'), 'GuidePiP', 'guide-pip.json'), file);
     store = new Store(file,
-      { keys: DEFAULTS, seekSeconds: 5, opacity: 1, bounds: null, site: 'youtube', history: [] });
+      { keys: DEFAULTS, seekSeconds: 5, autoFit: true, opacity: 1, bounds: null, site: 'youtube', history: [] });
     const c = store.data;
     c.keys = clean(c.keys);
     c.opacity = c.opacity >= 0.2 && c.opacity <= 1 ? c.opacity : 1;
     c.seekSeconds = c.seekSeconds >= 1 && c.seekSeconds <= 60 ? c.seekSeconds : 5;
+    c.autoFit = c.autoFit !== false;
     c.history = Array.isArray(c.history) ? c.history.filter(x => x && typeof x.key === 'string' && isAllowed(x.url)) : [];
     if (c.alwaysAdmin && !RELAUNCH && native.isAdmin() === false && await native.startElevated(process.execPath)) return app.quit();
     createWindow();
@@ -381,4 +401,4 @@ async function getLock() {
   app.on('will-quit', () => { globalShortcut.unregisterAll(); if (store) store.flush(); });
 }
 
-module.exports = { act, st, get win() { return win; }, get site() { return site; }, get store() { return store; }, open, openSettings, get settingsWin() { return settingsWin; } };
+module.exports = { act, st, fitWindow, get win() { return win; }, get site() { return site; }, get store() { return store; }, open, openSettings, get settingsWin() { return settingsWin; } };

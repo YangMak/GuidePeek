@@ -25,6 +25,14 @@ app.whenReady().then(async () => {
   globalShortcut.unregisterAll();
   await press(0x62); ok('備援路徑：Num2', op() === 0.8, `${op()} ${m.st.lastKey}`);
   await press(0x63); ok('滑鼠穿透開', m.st.passThrough); ok('穿透後焦點還在', game.isFocused()); await press(0x63); ok('滑鼠穿透關', !m.st.passThrough);
+  // 模擬正在看 16:9 影片：確認 Windows 實際視窗大小，而且調整時不搶焦點
+  m.st.home = false; m.st.key = 'test'; m.st.ratio = 16 / 9; m.fitWindow(); await wait(400);
+  const tight = () => { const r = m.site.getBounds(); return Math.abs(r.width - r.height * 16 / 9) <= 3; };
+  const size = () => JSON.stringify([m.win.getBounds(), m.site.getBounds()]);
+  ok('貼合影片比例', tight(), size()); const before = m.win.getBounds();
+  await press(0x63); ok('穿透時也貼合', m.st.passThrough && tight(), size()); await press(0x63);
+  ok('切換穿透後回到原本大小', Math.abs(m.win.getBounds().width - before.width) <= 1 && Math.abs(m.win.getBounds().height - before.height) <= 1, size());
+  ok('貼合後焦點還在', game.isFocused());
   await press(0x60); ok('Num0 隱藏', !m.win.isVisible()); ok('隱藏後焦點還在', game.isFocused()); await press(0x60); ok('Num0 恢復', m.win.isVisible()); ok('恢復後焦點還在', game.isFocused());
   console.log('FAILS', fails); app.exit(fails);
 }).catch(e => { console.error(e); app.exit(99); });

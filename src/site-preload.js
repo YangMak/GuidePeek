@@ -102,6 +102,7 @@ function report(v, force) {
   const ok = ready && v && !inAd();
   ipcRenderer.send('player:state', {
     playing: !!v && !v.paused && !v.ended, key: ok ? key : null, pos: ok ? v.currentTime : 0, dur: ok ? v.duration : 0,
+    vw: ok ? v.videoWidth || 0 : 0, vh: ok ? v.videoHeight || 0 : 0,
     url: location.href, title: document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*(- YouTube|_哔哩哔哩_bilibili|-哔哩哔哩.*)$/, ''),
   });
 }

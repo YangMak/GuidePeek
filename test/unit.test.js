@@ -49,3 +49,27 @@ test('帶入舊設定', () => {
   assert.equal(migrate(a, b), false); // 不覆蓋新的設定
   assert.equal(JSON.parse(fs.readFileSync(b)).seekSeconds, 9);
 });
+test('貼合影片比例', () => {
+  const { fitBounds } = require('../src/fit');
+  const area = { x: 0, y: 0, width: 1920, height: 1080 }, bar = { w: 8, h: 38 }, none = { w: 0, h: 0 }, min = { w: 340, h: 220 };
+  const near = (n, ratio, c) => assert.ok(Math.abs((n.width - c.w) - (n.height - c.h) * ratio) <= ratio + 1, JSON.stringify(n));
+  // 貼在左下角：左邊和下面不動，寬度不變
+  let n = fitBounds({ b: { x: 0, y: 545, width: 923, height: 535 }, area, ratio: 16 / 9, bar: none, min });
+  near(n, 16 / 9, none); assert.equal(n.x, 0); assert.equal(n.width, 923); assert.equal(n.y + n.height, 1080);
+  // 貼在右上角
+  n = fitBounds({ b: { x: 1380, y: 40, width: 520, height: 330 }, area, ratio: 16 / 9, bar, min });
+  near(n, 16 / 9, bar); assert.equal(n.x + n.width, 1900); assert.equal(n.y, 40);
+  // 直式、超寬、4:3 都不超出螢幕，也不小於下限
+  for (const ratio of [9 / 16, 1, 4 / 3, 21 / 9]) for (const width of [340, 900, 1900]) for (const c of [bar, none]) {
+    n = fitBounds({ b: { x: 10, y: 10, width, height: 500 }, area, ratio, bar: c, min });
+    near(n, ratio, c); assert.ok(n.width <= 1920 && n.height <= 1080 && n.width >= 339 && n.height >= 219, JSON.stringify(n));
+    if (width < 1900) assert.ok(n.x >= 0 && n.y >= 0 && n.x + n.width <= 1920 && n.y + n.height <= 1080, JSON.stringify(n));
+  }
+  // 反覆切換穿透，大小不會越變越小
+  let b = { x: 0, y: 500, width: 600, height: 400 };
+  for (let i = 0; i < 40; i++) b = fitBounds({ b, area, ratio: 16 / 9, bar: i % 2 ? none : bar, min, by: 'width' });
+  assert.equal(b.width, 600); assert.ok(Math.abs(b.y + b.height - 900) <= 1);
+  // 拖上下邊緣時，跟著高度走
+  n = fitBounds({ b: { x: 0, y: 0, width: 600, height: 638 }, area, ratio: 1.5, bar, min, by: 'height' });
+  assert.equal(n.height, 638); assert.equal(n.width, 908);
+});

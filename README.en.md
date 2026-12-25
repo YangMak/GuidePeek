@@ -74,6 +74,12 @@ While GuidePeek is running, it captures these keys. Press Ctrl+Alt+K first if yo
 | 隱藏 | Hide and pause |
 | 結束 | Quit |
 
+**Home screen**
+
+| Button | What it does |
+|---|---|
+| 以系統管理員身分重新啟動 | Restart as administrator |
+
 **Settings (設定)**
 
 | Setting | Meaning |
@@ -82,6 +88,7 @@ While GuidePeek is running, it captures these keys. Press Ctrl+Alt+K first if yo
 | 視窗自動貼合影片比例 | Resize the window to match the video |
 | 每次都以系統管理員身分開啟 | Always run as administrator |
 | 恢復預設按鍵 | Restore the default hotkeys |
+| 管理員身分：是 / 否 | Administrator: Yes / No (status) |
 
 To change a hotkey, click its key in Settings and press the new one. Press Esc to cancel.
 
@@ -101,10 +108,12 @@ To change a hotkey, click its key in Settings and press the new one. Press Esc t
 
 You normally don't need this. Use it only if the hotkeys **never work inside the game but work fine in other programs**, which can happen when the game itself runs as administrator.
 
-- **Try it once**: click 以系統管理員身分重新啟動 on the home screen.
-- **Always do it**: open Settings, tick 每次都以系統管理員身分開啟, and restart the app.
+- **Try it once**: click "Restart as administrator" on the home screen.
+- **Always do it**: open Settings, tick "Always run as administrator", and restart the app.
 
-It worked if Settings shows 管理員身分：是 ("Administrator: yes"). Windows will ask for permission every time you start the app. If you choose "No", it opens normally without administrator rights.
+It worked if Settings shows "Administrator: Yes". Windows will ask for permission every time you start the app. If you choose "No", it opens normally without administrator rights.
+
+The Chinese names of these items are listed under [Finding your way around](#finding-your-way-around).
 
 Administrator rights give a program more access to your PC, so leave this off if you don't need it. In this mode, external links in video descriptions will not open.
 
